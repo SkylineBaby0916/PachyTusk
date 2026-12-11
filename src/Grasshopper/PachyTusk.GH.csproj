@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+	  Grasshopper components for Rhino 7 (net48). Output: PachyTusk.GH.gha + PachyTusk.Engine.dll in bin\.
+	  Component icons are embedded from Icons\. Rhino and Grasshopper assemblies are referenced from the
+	  user's Rhino 7 install and NOT copied (Private=false).
+	-->
+	<PropertyGroup>
+		<TargetFramework>net48</TargetFramework>
+		<OutputType>Library</OutputType>
+		<RootNamespace>PachyTusk.Grasshopper</RootNamespace>
+		<AssemblyName>PachyTusk.GH</AssemblyName>
+		<TargetExt>.gha</TargetExt>
+		<LangVersion>latest</LangVersion>
+		<Nullable>disable</Nullable>
+		<PlatformTarget>x64</PlatformTarget>
+		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+		<RhinoDir Condition="'$(RhinoDir)' == ''">C:\Program Files\Rhino 7</RhinoDir>
+	</PropertyGroup>
+	<ItemGroup>
+		<Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
+	</ItemGroup>
+	<!-- the engine (PachyTusk.Engine.dll) -->
+	<Import Project="..\EngineReference.props" />
+	<ItemGroup>
+		<Reference Include="RhinoCommon"><HintPath>$(RhinoDir)\System\RhinoCommon.dll</HintPath><Private>false</Private></Reference>
+		<Reference Include="Grasshopper"><HintPath>$(RhinoDir)\Plug-ins\Grasshopper\Grasshopper.dll</HintPath><Private>false</Private></Reference>
+		<Reference Include="GH_IO"><HintPath>$(RhinoDir)\Plug-ins\Grasshopper\GH_IO.dll</HintPath><Private>false</Private></Reference>
+		<!-- directivity editor window (Eto, as shipped with Rhino 7) -->
+		<Reference Include="Eto"><HintPath>$(RhinoDir)\System\Eto.dll</HintPath><Private>false</Private></Reference>
+		<Reference Include="Rhino.UI"><HintPath>$(RhinoDir)\System\Rhino.UI.dll</HintPath><Private>false</Private></Reference>
+		<Reference Include="System.Drawing" />
+		<Reference Include="System.Windows.Forms" />
+		<Reference Include="System.Web.Extensions" />
+	</ItemGroup>
+	<ItemGroup>
+		<EmbeddedResource Include="Icons\*.png" LogicalName="Icons.%(Filename)%(Extension)" />
+	</ItemGroup>
+</Project>

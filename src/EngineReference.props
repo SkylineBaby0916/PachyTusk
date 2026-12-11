@@ -1,0 +1,6 @@
+<Project>
+	<!-- The engine (PachyTusk.Engine.dll), for every project that uses it. -->
+	<ItemGroup>
+		<ProjectReference Include="$(MSBuildThisFileDirectory)Engine\PachyTusk.Engine.csproj" />
+	</ItemGroup>
+</Project>

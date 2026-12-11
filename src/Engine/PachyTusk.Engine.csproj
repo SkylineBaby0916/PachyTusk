@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+	  The engine, one assembly PachyTusk.Engine.dll for Rhino 7 (net48):
+	  compiles src\Engine and src\Synthesis with no third-party packages.
+	-->
+	<PropertyGroup>
+		<TargetFramework>net48</TargetFramework>
+		<OutputType>Library</OutputType>
+		<RootNamespace>PachyTusk.Engine</RootNamespace>
+		<AssemblyName>PachyTusk.Engine</AssemblyName>
+		<LangVersion>latest</LangVersion>
+		<Nullable>disable</Nullable>
+		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+	</PropertyGroup>
+	<ItemGroup>
+		<Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
+		<Compile Include="..\Synthesis\**\*.cs" />
+	</ItemGroup>
+	<ItemGroup>
+		<!-- .NET Framework built-in JSON reader for the directivity presets (no extra package inside Rhino) -->
+		<Reference Include="System.Web.Extensions" />
+	</ItemGroup>
+</Project>

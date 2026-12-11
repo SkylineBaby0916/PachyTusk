@@ -1,0 +1,15 @@
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Plug-in folder made by scripts/Make-Deploy.ps1
+/deploy/
+
+# Editor and OS files
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini

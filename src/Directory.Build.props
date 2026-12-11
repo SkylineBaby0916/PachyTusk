@@ -1,0 +1,7 @@
+<Project>
+	<!-- Build settings for everything under src/: no local folder paths in the built files. -->
+	<PropertyGroup>
+		<Deterministic>true</Deterministic>
+		<PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))=/_/</PathMap>
+	</PropertyGroup>
+</Project>
