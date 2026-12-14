@@ -1,0 +1,15 @@
+material,coefficient,63 Hz,125 Hz,250 Hz,500 Hz,1000 Hz,2000 Hz,4000 Hz,8000 Hz
+mat_MDF12mm_structured_30deg,absorption,0.032,0.033,0.083,0.152,0.406,0.535,0.718,0.731
+mat_MDF12mm_structured_30deg,scattering,not given,not given,not given,not given,not given,not given,not given,not given
+mat_MDF12mm_structured_45deg,absorption,0.015,0.045,0.176,0.532,0.518,0.721,0.616,0.627
+mat_MDF12mm_structured_45deg,scattering,not given,not given,not given,not given,not given,not given,not given,not given
+mat_MDF12mm_structured_60deg,absorption,0.031,0.072,0.061,0.082,0.465,0.756,0.684,0.680
+mat_MDF12mm_structured_60deg,scattering,not given,not given,not given,not given,not given,not given,not given,not given
+mat_RockFonSonarG_30deg,absorption,0.033,0.119,0.244,0.459,0.739,0.901,0.869,0.776
+mat_RockFonSonarG_30deg,scattering,0.050,0.050,0.050,0.050,0.060,0.085,0.121,0.171
+mat_RockFonSonarG_45deg,absorption,0.015,0.011,0.177,0.514,0.759,0.930,0.920,0.863
+mat_RockFonSonarG_45deg,scattering,0.050,0.050,0.050,0.050,0.060,0.085,0.121,0.171
+mat_RockFonSonarG_60deg,absorption,0.020,0.053,0.134,0.513,0.860,0.978,0.981,0.926
+mat_RockFonSonarG_60deg,scattering,0.050,0.050,0.050,0.050,0.060,0.085,0.121,0.171
+mat_Tiles,absorption,0.005,0.010,0.012,0.018,0.022,0.028,0.026,0.031
+mat_Tiles,scattering,0.050,0.050,0.050,0.061,0.085,0.121,0.171,0.242

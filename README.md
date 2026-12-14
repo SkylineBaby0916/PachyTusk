@@ -63,8 +63,8 @@ powershell -ExecutionPolicy Bypass -File scripts\Make-Deploy.ps1 -RhinoDir "D:\P
 ## Validation
 
 Validation against the measured impulse responses of the BRAS database (Aspöck et al.,
-[doi:10.14279/depositonce-6726.3](https://doi.org/10.14279/depositonce-6726.3)) is in progress. Results will be
-added scene by scene.
+[doi:10.14279/depositonce-6726.3](https://doi.org/10.14279/depositonce-6726.3)) is in progress. Results are
+added scene by scene in [validation](validation).
 
 ## Limitations
 
