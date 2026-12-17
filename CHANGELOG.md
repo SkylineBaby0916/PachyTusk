@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Ray tracing: the first (broadband) loop stops at the cut-off time like the other two. A closed room with every
+  absorption and scattering coefficient 0 no longer runs forever. With a cut-off shorter than the early decay the
+  random stream changes; results agree statistically with 1.0.0.
+
 ## 1.0.0
 
 First public release.

@@ -387,7 +387,7 @@ namespace PachyTusk.Engine.RayTracing
                 scene.Absorb(ref ray, out double cosTheta);
                 scene.ScatterEarly(ref ray, ref rays, ref random, cosTheta);
             }
-            while (ray.BandEnergy(_convergenceBand) > broadbandThreshold);
+            while (ray.TravelTimeS < CutoffTimeS && ray.BandEnergy(_convergenceBand) > broadbandThreshold);
 
             foreach (int band in _bands)
             {
