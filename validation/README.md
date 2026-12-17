@@ -6,6 +6,7 @@ PachyTusk compared with measured impulse responses from BRAS, the Benchmark for 
 | Scene | Content | Status |
 |---|---|---|
 | [RS1](BRAS_RS1) | Direct sound and one specular reflection from a rigid floor, an absorber and a diffuser | Results available |
+| [RS2](BRAS_RS2) | Direct sound, reflection and diffraction at a finite plate: 1 m and 2 m, rigid and absorbing | Results available |
 | RS5, RS6 | Diffraction around a barrier and a box | Not yet run |
 | CR3 | Concert hall | Not yet run |
 
