@@ -5,6 +5,8 @@
 - Ray tracing: the first (broadband) loop stops at the cut-off time like the other two. A closed room with every
   absorption and scattering coefficient 0 no longer runs forever. With a cut-off shorter than the early decay the
   random stream changes; results agree statistically with 1.0.0.
+- Direct sound: an occluded receiver with no diffraction path gets no direct sound instead of stopping the
+  simulation with an error.
 
 ## 1.0.0
 

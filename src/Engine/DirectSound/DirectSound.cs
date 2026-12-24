@@ -289,7 +289,7 @@ namespace PachyTusk.Engine.DirectSound
 
             double[] attenuation = new double[BandCount];
 
-            if (paths.Count == 0)
+            if (paths.Count == 0 && candidatePoints.Count > 0)
             {
                 List<List<Point>> clusterPaths = new List<List<Point>>();
                 List<List<double>> clusterLengthsM = new List<List<double>>();
@@ -425,6 +425,13 @@ namespace PachyTusk.Engine.DirectSound
                     pathLengthsM.Add(lengthM);
                     pathDeltasM.Add(deltaM);
                 }
+            }
+
+            if (pathLengthsM.Count == 0)
+            {
+                path = new Point[0];
+                distanceM = directLengthM;
+                return attenuation;
             }
 
             double minLengthM = pathLengthsM.Min();
