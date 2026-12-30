@@ -32,6 +32,7 @@ namespace PachyTusk.Engine.DirectSound
 {
     public class DirectSound : SimulationTask
     {
+        private const double ToleranceM = 0.001;
         private readonly GeodesicSource _source;
         private readonly List<Point> _receivers;
         private readonly Scene _scene;
@@ -229,6 +230,7 @@ namespace PachyTusk.Engine.DirectSound
             List<Vector> candidateNormals = new List<Vector>();
             List<double> candidatePositionsM = new List<double>();
             List<double> candidateHeightsM = new List<double>();
+            List<Vector> candidateEdges = new List<Vector>();
 
             double[] frequenciesHz = AcousticMath.BandCenterFrequenciesHz();
             double directLengthM = (sourcePoint - _receivers[receiverIndex]).Length();
@@ -253,10 +255,12 @@ namespace PachyTusk.Engine.DirectSound
                         Vector fromReceiver = pt - _receivers[receiverIndex];
                         double length2M = fromReceiver.Length();
                         fromReceiver /= length2M;
+                        Vector edgeDirection = rawEdges[edgeIndex].End - rawEdges[edgeIndex].Start;
                         if (GeometryMath.Dot(fromReceiver, axisDir) < 0)
                         {
                             if (!(IsSegmentOccluded(sourcePoint, pt, 0, ref random)
-                                || IsSegmentOccluded(pt, _receivers[receiverIndex], 0, ref random)))
+                                || IsSegmentOccluded(pt, _receivers[receiverIndex], 0, ref random))
+                                && IsBendOpen(pt, edgeDirection, sourcePoint, _receivers[receiverIndex], ref random))
                             {
                                 lock (singleLock)
                                 {
@@ -267,7 +271,7 @@ namespace PachyTusk.Engine.DirectSound
                                     paths.Add(new Point[3] { sourcePoint, pt, _receivers[receiverIndex] });
                                 }
                             }
-                            else if (paths.Count == 0)
+                            else
                             {
                                 lock (multiLock)
                                 {
@@ -276,6 +280,7 @@ namespace PachyTusk.Engine.DirectSound
                                     candidateNormals.Add(planeNormal);
                                     candidateLengthsM.Add(length1M + length2M);
                                     candidatePoints.Add(pt);
+                                    candidateEdges.Add(edgeDirection);
                                     double axialM = GeometryMath.Dot(axisDir, toEdge * length1M);
                                     candidatePositionsM.Add(axialM);
                                     candidateHeightsM.Add(
@@ -289,9 +294,11 @@ namespace PachyTusk.Engine.DirectSound
 
             double[] attenuation = new double[BandCount];
 
-            if (paths.Count == 0 && candidatePoints.Count > 0)
+            if (candidatePoints.Count > 0)
             {
+                Random checkRandom = new Random(receiverIndex + 1);
                 List<List<Point>> clusterPaths = new List<List<Point>>();
+                List<List<Vector>> clusterEdges = new List<List<Vector>>();
                 List<List<double>> clusterLengthsM = new List<List<double>>();
                 List<List<double>> clusterPositionsM = new List<List<double>>();
                 List<List<double>> clusterHeightsM = new List<List<double>>();
@@ -303,12 +310,14 @@ namespace PachyTusk.Engine.DirectSound
                     List<double> selectedLength = new List<double> { candidateLengthsM[0] };
                     List<double> selectedT = new List<double> { candidatePositionsM[0] };
                     List<double> selectedZ = new List<double> { candidateHeightsM[0] };
+                    List<Vector> selectedEdges = new List<Vector> { candidateEdges[0] };
 
                     List<Point> remainPath = new List<Point>();
                     List<double> remainLength = new List<double>();
                     List<Vector> remainNormal = new List<Vector>();
                     List<double> remainT = new List<double>();
                     List<double> remainZ = new List<double>();
+                    List<Vector> remainEdges = new List<Vector>();
 
                     for (int i = 1; i < candidatePoints.Count; i++)
                     {
@@ -319,6 +328,7 @@ namespace PachyTusk.Engine.DirectSound
                             selectedLength.Add(candidateLengthsM[i]);
                             selectedT.Add(candidatePositionsM[i]);
                             selectedZ.Add(candidateHeightsM[i]);
+                            selectedEdges.Add(candidateEdges[i]);
                         }
                         else
                         {
@@ -327,6 +337,7 @@ namespace PachyTusk.Engine.DirectSound
                             remainNormal.Add(candidateNormals[i]);
                             remainT.Add(candidatePositionsM[i]);
                             remainZ.Add(candidateHeightsM[i]);
+                            remainEdges.Add(candidateEdges[i]);
                         }
                     }
 
@@ -334,11 +345,13 @@ namespace PachyTusk.Engine.DirectSound
                     clusterLengthsM.Add(selectedLength);
                     clusterPositionsM.Add(selectedT);
                     clusterHeightsM.Add(selectedZ);
+                    clusterEdges.Add(selectedEdges);
                     candidatePoints = remainPath;
                     candidateLengthsM = remainLength;
                     candidateNormals = remainNormal;
                     candidatePositionsM = remainT;
                     candidateHeightsM = remainZ;
+                    candidateEdges = remainEdges;
                 }
                 while (candidatePoints.Count > 0);
 
@@ -349,57 +362,47 @@ namespace PachyTusk.Engine.DirectSound
                     double[] ct = indices.Select(k => clusterPositionsM[i][k]).ToArray();
                     double[] cz = indices.Select(k => clusterHeightsM[i][k]).ToArray();
                     Point[] cPath = indices.Select(k => clusterPaths[i][k]).ToArray();
+                    Vector[] cEdges = indices.Select(k => clusterEdges[i][k]).ToArray();
 
-                    List<int> hull = new List<int>();
-                    double HullT(int k)
+                    List<int> members = Enumerable.Range(0, ct.Length).ToList();
+                    List<int> hull;
+                    List<Point> candidate;
+                    int closed;
+                    do
                     {
-                        return k < 0 ? 0 : k >= ct.Length ? directLengthM : ct[k];
-                    }
-
-                    double HullZ(int k)
-                    {
-                        return k < 0 || k >= ct.Length ? 0 : cz[k];
-                    }
-
-                    List<int> chain = new List<int> { -1 };
-                    for (int k = 0; k <= ct.Length; k++)
-                    {
-                        while (chain.Count >= 2)
+                        hull = UpperHull(ct, cz, members, directLengthM);
+                        candidate = new List<Point> { sourcePoint };
+                        candidate.AddRange(hull.Select(k => cPath[k]));
+                        candidate.Add(_receivers[receiverIndex]);
+                        closed = -1;
+                        for (int k = 1; k < candidate.Count - 1 && closed < 0; k++)
                         {
-                            int o = chain[chain.Count - 2];
-                            int a = chain[chain.Count - 1];
-                            double cross = (HullT(a) - HullT(o)) * (HullZ(k) - HullZ(o))
-                                - (HullZ(a) - HullZ(o)) * (HullT(k) - HullT(o));
-                            if (cross >= 0)
+                            Vector edge = cEdges[hull[k - 1]];
+                            if (!IsBendOpen(candidate[k], edge, candidate[k - 1], candidate[k + 1], ref checkRandom))
                             {
-                                chain.RemoveAt(chain.Count - 1);
-                            }
-                            else
-                            {
-                                break;
+                                closed = hull[k - 1];
+                                members.Remove(closed);
                             }
                         }
-
-                        chain.Add(k);
                     }
-
-                    for (int k = 1; k < chain.Count - 1; k++)
-                    {
-                        hull.Add(chain[k]);
-                    }
+                    while (closed >= 0);
 
                     if (hull.Count == 0)
                     {
                         continue;
                     }
 
-                    List<Point> candidate = new List<Point> { sourcePoint };
-                    foreach (int k in hull)
+                    bool isOpen = true;
+                    for (int k = 0; k < candidate.Count - 1 && isOpen; k++)
                     {
-                        candidate.Add(cPath[k]);
+                        isOpen = !IsSegmentOccluded(candidate[k], candidate[k + 1], 0, ref checkRandom);
                     }
 
-                    candidate.Add(_receivers[receiverIndex]);
+                    if (!isOpen)
+                    {
+                        continue;
+                    }
+
                     paths.Add(candidate.ToArray());
 
                     double lengthM = 0;
@@ -452,12 +455,11 @@ namespace PachyTusk.Engine.DirectSound
         // Casts an occlusion ray inset by 1 mm at both endpoints to avoid edge self-intersection.
         private bool IsSegmentOccluded(Point startPoint, Point endPoint, int threadIndex, ref Random random)
         {
-            const double samePointToleranceM = 0.001;
             Vector direction = startPoint - endPoint;
-            double maxLengthM = direction.Length() - samePointToleranceM;
-            double traversedM = samePointToleranceM;
+            double maxLengthM = direction.Length() - ToleranceM;
+            double traversedM = ToleranceM;
             direction.Normalize();
-            Ray ray = new Ray(endPoint + direction * samePointToleranceM, direction, threadIndex, random.Next());
+            Ray ray = new Ray(endPoint + direction * ToleranceM, direction, threadIndex, random.Next());
 
             _scene.Shoot(ray, 0, out IntersectionEvent hit);
             if (!hit.HasHit)
@@ -510,6 +512,120 @@ namespace PachyTusk.Engine.DirectSound
 
             point = new Point(edge.Start.X + d2.Dx * t, edge.Start.Y + d2.Dy * t, edge.Start.Z + d2.Dz * t);
             return true;
+        }
+
+        // -- [DRS-08] Check a path can bend around an edge ------------------------------------- --
+        // Requires air on the edge arc outside the bend; for a straight path, either arc.
+        private bool IsBendOpen(Point edgePoint, Vector edgeDirection, Point previous, Point next, ref Random random)
+        {
+            const double stepRad = Math.PI / 12;
+            Vector axis = edgeDirection / edgeDirection.Length();
+            Vector toPrevious = Perpendicular(previous - edgePoint, axis);
+            Vector toNext = Perpendicular(next - edgePoint, axis);
+            if (toPrevious.IsZeroVector() || toNext.IsZeroVector())
+            {
+                return false;
+            }
+
+            Vector u = toPrevious;
+            Vector w = GeometryMath.Cross(axis, u);
+            double Angle(Vector v)
+            {
+                double angle = Math.Atan2(GeometryMath.Dot(v, w), GeometryMath.Dot(v, u));
+                return angle < 0 ? angle + 2 * Math.PI : angle;
+            }
+
+            bool IsArcOpen(double sweep, ref Random arcRandom)
+            {
+                int steps = Math.Max(2, (int)Math.Ceiling(Math.Abs(sweep) / stepRad));
+                Point ArcPoint(int k)
+                {
+                    double angle = sweep * k / steps;
+                    return edgePoint + (u * Math.Cos(angle) + w * Math.Sin(angle)) * ToleranceM;
+                }
+
+                for (int k = 0; k < steps; k++)
+                {
+                    if (IsChordBlocked(ArcPoint(k), ArcPoint(k + 1), ref arcRandom))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            double nextAngle = Angle(toNext);
+            Vector outside = (toPrevious + toNext) * -1;
+            double[] sweeps = outside.Length() < 1e-9
+                ? new[] { nextAngle, nextAngle - 2 * Math.PI }
+                : new[] { Angle(outside) < nextAngle ? nextAngle : nextAngle - 2 * Math.PI };
+            foreach (double sweep in sweeps)
+            {
+                if (IsArcOpen(sweep, ref random))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // -- [DRS-09] Test a short chord for any hit ------------------------------------------- --
+        // Reports a hit between the chord ends; a hit within 1 um of either end does not count.
+        private bool IsChordBlocked(Point startPoint, Point endPoint, ref Random random)
+        {
+            const double endToleranceM = 1e-6;
+            Vector direction = endPoint - startPoint;
+            double lengthM = direction.Length();
+            direction.Normalize();
+            _scene.Shoot(new Ray(startPoint, direction, 0, random.Next()), 0, out IntersectionEvent hit);
+            return hit.HasHit && hit.DistanceM > endToleranceM && hit.DistanceM < lengthM - endToleranceM;
+        }
+
+        // -- [DRS-10] Compute upper hull of edge points ---------------------------------------- --
+        // Returns the upper convex hull of the (position, height) points from source to receiver.
+        private static List<int> UpperHull(double[] positionsM, double[] heightsM, List<int> members, double lengthM)
+        {
+            double T(int m)
+            {
+                return m < 0 ? 0 : m >= members.Count ? lengthM : positionsM[members[m]];
+            }
+
+            double Z(int m)
+            {
+                return m < 0 || m >= members.Count ? 0 : heightsM[members[m]];
+            }
+
+            List<int> chain = new List<int> { -1 };
+            for (int k = 0; k <= members.Count; k++)
+            {
+                while (chain.Count >= 2)
+                {
+                    int o = chain[chain.Count - 2];
+                    int a = chain[chain.Count - 1];
+                    double cross = (T(a) - T(o)) * (Z(k) - Z(o)) - (Z(a) - Z(o)) * (T(k) - T(o));
+                    if (cross >= 0)
+                    {
+                        chain.RemoveAt(chain.Count - 1);
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                chain.Add(k);
+            }
+
+            return chain.Skip(1).Take(chain.Count - 2).Select(m => members[m]).ToList();
+        }
+
+        private static Vector Perpendicular(Vector v, Vector axis)
+        {
+            Vector perpendicular = v - axis * GeometryMath.Dot(v, axis);
+            perpendicular.Normalize();
+            return perpendicular;
         }
     }
 }

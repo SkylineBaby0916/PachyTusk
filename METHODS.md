@@ -50,6 +50,15 @@ arrival and departure directions; directivity is applied afterwards, during synt
 - When it is occluded, the diffraction path runs over the edges of the obstructing surfaces as a taut string:
   the upper convex hull of the source, the candidate edge points, and the receiver (`DRS-05`). Arrival time,
   departure direction, and arrival direction follow this path.
+- Paths over one edge and paths over several edges are both searched, and the shortest valid path is used.
+  A path is valid when every segment is unobstructed and the path can bend around each of its edges through
+  air: the arc of radius 1 mm around the edge, from the direction of the previous path point to that of the
+  next one on the outside of the bend, must not cross a surface (`DRS-08`, `DRS-09`). A path that does not
+  bend at an edge (the line through it just touches the edge) may pass on either side. An edge where a
+  surface meets another one, such as the foot of a partition standing on the floor or the joint between two
+  floor polygons, therefore carries no path; nor does a gap narrower than 1 mm beside an edge, the geometric
+  tolerance used throughout the model. An edge point that fails this test is removed and the convex hull
+  recomputed (`DRS-10`). With no valid path, the receiver gets no direct sound.
 - The barrier attenuation is Kurze & Anderson (1971), eq. (19):
   ΔL = 5 dB + 20 lg(x / tanh x), x = √(2πN), N = 2δ / λ, with x / tanh x = 1 as x → 0.
   For one edge, δ is the path difference over that edge. For several edges, δ is taken from Maekawa's (1968)
